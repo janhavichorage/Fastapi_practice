@@ -147,10 +147,12 @@ def update_student(student_id: int, student: Student):
     connection = get_db_connection()
     cursor = connection.cursor()
 
-    # Check whether student exists
-    check_query = "SELECT id FROM students WHERE id = %s"
+    
+    query = """ 
+    "SELECT id FROM students WHERE id = %s
+    """
 
-    cursor.execute(check_query, (student_id,))
+    cursor.execute(query, (student_id,))
     existing_student = cursor.fetchone()
 
     if existing_student is None:
@@ -184,6 +186,103 @@ def update_student(student_id: int, student: Student):
 
     return {
         "message": "Student updated successfully",
+        
+    }
+class StudentUpdate(BaseModel):
+    name:str|None=None
+    email:str|None=None
+    course:str|None=None
+
+@app.patch("/students/{student_id}")
+def patch_student(student_id: int, student: StudentUpdate):
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    
+    cursor.execute(
+        "SELECT * FROM students WHERE id = %s",
+        (student_id,)
+    )
+
+    existing_student = cursor.fetchone()
+
+    if existing_student is None:
+        cursor.close()
+        connection.close()
+
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found"
+        )
+
+
+    if student.name is not None:
+        cursor.execute(
+            "UPDATE students SET name = %s WHERE id = %s",
+            (student.name, student_id)
+        )
+
+
+    if student.email is not None:
+        cursor.execute(
+            "UPDATE students SET email = %s WHERE id = %s",
+            (student.email, student_id)
+        )
+
+    
+    if student.course is not None:
+        cursor.execute(
+            "UPDATE students SET course = %s WHERE id = %s",
+            (student.course, student_id)
+        )
+
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return {
+        "message": "Student details updated successfully"
+    }
+
+@app.delete("/students/{student_id}")
+def delete_student(student_id: int):
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+
+    query = """
+    SELECT id FROM students WHERE id = %s
+    """
+
+    cursor.execute(query, (student_id,))
+    existing_student = cursor.fetchone()
+
+    if existing_student is None:
+        cursor.close()
+        connection.close()
+
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found"
+        )
+
+    query = """
+    
+    DELETE FROM students WHERE id = %s
+    
+    """
+
+    cursor.execute(query, (student_id,))
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return {
+        "message": "Student deleted successfully",
         
     }
 
